@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Elements
+    // Query DOM Elements
     const accountsGrid = document.getElementById('accountsGrid');
     const addAccountBtn = document.getElementById('addAccountBtn');
     const addAccountModal = document.getElementById('addAccountModal');
@@ -9,30 +9,35 @@ document.addEventListener('DOMContentLoaded', () => {
     const friendNameInput = document.getElementById('friend-name');
     const tokenDataInput = document.getElementById('token-data');
     const switchBtn = document.getElementById('switchAccount');
-    
+
+    if (!accountsGrid || !addAccountBtn || !addAccountModal || !closeModalBtn || !saveTokenBtn || !exportTokenBtn || !friendNameInput || !tokenDataInput || !switchBtn) {
+        console.error('Popup: Missing one or more required DOM elements.');
+        return;
+    }
+
     // State
     let currentAccount = 'interactive';
     let friendAccounts = [];
-    
-    // Toggle modal
+
+    // Modal open/close
     addAccountBtn.addEventListener('click', () => {
         addAccountModal.classList.remove('hidden');
     });
-    
+
     closeModalBtn.addEventListener('click', () => {
         addAccountModal.classList.add('hidden');
     });
-    
+
     // Save friend token
     saveTokenBtn.addEventListener('click', async () => {
         const friendName = friendNameInput.value.trim();
         const tokenData = tokenDataInput.value.trim();
-        
+
         if (!friendName || !tokenData) {
-            alert('Please fill in all fields');
+            showNotification('Please fill in all fields.', 'error');
             return;
         }
-        
+
         try {
             const parsedToken = JSON.parse(tokenData);
             await chrome.runtime.sendMessage({
@@ -40,86 +45,94 @@ document.addEventListener('DOMContentLoaded', () => {
                 tokenData: parsedToken,
                 accountName: friendName
             });
-            
-            // Clear form and close modal
+
+            // Reset form and hide modal
             friendNameInput.value = '';
             tokenDataInput.value = '';
             addAccountModal.classList.add('hidden');
-            
-            // Refresh accounts list
+
             loadFriendAccounts();
             showNotification('Friend added successfully!');
         } catch (e) {
-            alert('Invalid token format: ' + e.message);
+            showNotification('Invalid token format: ' + e.message, 'error');
         }
     });
-    
+
     // Export current token
     exportTokenBtn.addEventListener('click', async () => {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        const response = await chrome.tabs.sendMessage(tab.id, { type: 'EXPORT_TOKEN' });
-        
-        if (response && response.success) {
-            tokenDataInput.value = JSON.stringify(response.tokenData, null, 2);
-            showNotification('Token copied to form!');
-        } else {
-            showNotification('Failed to export token. Make sure you are on twitter.com or x.com', 'error');
+        try {
+            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+            const response = await chrome.tabs.sendMessage(tab.id, { type: 'EXPORT_TOKEN' });
+
+            if (response?.success) {
+                tokenDataInput.value = JSON.stringify(response.tokenData, null, 2);
+                showNotification('Token copied to form!');
+            } else {
+                showNotification('Failed to export token. Make sure you are on twitter.com or x.com.', 'error');
+            }
+        } catch (err) {
+            console.error('Export token error:', err);
+            showNotification('Error exporting token.', 'error');
         }
     });
-    
-    // Switch between interactive and read-only modes
+
+    // Switch mode
     switchBtn.addEventListener('click', () => {
         currentAccount = currentAccount === 'interactive' ? 'readonly' : 'interactive';
         updateUI();
         showNotification(`Switched to ${currentAccount === 'interactive' ? 'Interactive' : 'Read-only'} mode`);
-        
-        // Send message to content script to toggle read-only mode
+
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-            chrome.tabs.sendMessage(tabs[0].id, { 
-                type: "SET_READONLY", 
-                enable: currentAccount === 'readonly' 
-            });
+            if (tabs[0]?.id) {
+                chrome.tabs.sendMessage(tabs[0].id, {
+                    type: "SET_READONLY",
+                    enable: currentAccount === 'readonly'
+                });
+            }
         });
     });
-    
-    // Load friend accounts from storage
+
+    // Load saved friend accounts
     async function loadFriendAccounts() {
         accountsGrid.innerHTML = '';
-        friendAccounts = await chrome.runtime.sendMessage({ type: 'GET_TOKENS' });
-        
-        friendAccounts.forEach(account => {
-            const accountCard = document.createElement('div');
-            accountCard.className = 'account-card';
-            accountCard.innerHTML = `
-                <div class="card-avatar" style="background: linear-gradient(45deg, ${getRandomColor()}, ${getRandomColor()});">
-                    <i class="fas fa-user-friends"></i>
-                </div>
-                <div class="card-name">${account.name}</div>
-                <div class="card-status status-readonly">View Only</div>
-            `;
-            
-            accountCard.addEventListener('click', () => {
-                // Switch to this friend's feed
-                currentAccount = 'readonly';
-                updateUI();
-                
-                chrome.runtime.sendMessage(
-                    { type: 'GET_FEED', accountId: account.id },
-                    renderFeed
-                );
-                
-                showNotification(`Viewing ${account.name}'s feed`);
+        try {
+            friendAccounts = await chrome.runtime.sendMessage({ type: 'GET_TOKENS' }) || [];
+
+            friendAccounts.forEach(account => {
+                const card = document.createElement('div');
+                card.className = 'account-card';
+                card.innerHTML = `
+                    <div class="card-avatar" style="background: linear-gradient(45deg, ${getRandomColor()}, ${getRandomColor()});">
+                        <i class="fas fa-user-friends"></i>
+                    </div>
+                    <div class="card-name">${account.name}</div>
+                    <div class="card-status status-readonly">View Only</div>
+                `;
+
+                card.addEventListener('click', () => {
+                    currentAccount = 'readonly';
+                    updateUI();
+                    chrome.runtime.sendMessage(
+                        { type: 'GET_FEED', accountId: account.id },
+                        renderFeed
+                    );
+                    showNotification(`Viewing ${account.name}'s feed`);
+                });
+
+                accountsGrid.appendChild(card);
             });
-            
-            accountsGrid.appendChild(accountCard);
-        });
+        } catch (err) {
+            console.error('Failed to load friend accounts:', err);
+        }
     }
-    
-    // Update UI based on current state
+
+    // UI update for mode switch
     function updateUI() {
         const accountInfo = document.querySelector('.account-info');
         const statusBadge = document.querySelector('.status-badge');
-        
+
+        if (!accountInfo || !statusBadge) return;
+
         if (currentAccount === 'interactive') {
             accountInfo.querySelector('.account-name').textContent = 'Your Interactive Account';
             statusBadge.textContent = 'Interactive Mode';
@@ -132,38 +145,37 @@ document.addEventListener('DOMContentLoaded', () => {
             switchBtn.textContent = 'Switch to Interactive';
         }
     }
-    
-    // Show notification
+
+    // Notification toast
     function showNotification(message, type = 'success') {
-        // Remove existing notification
-        const existingNotification = document.querySelector('.notification');
-        if (existingNotification) existingNotification.remove();
-        
-        const notification = document.createElement('div');
-        notification.className = `notification ${type}`;
-        notification.textContent = message;
-        document.body.appendChild(notification);
-        
+        const existing = document.querySelector('.notification');
+        if (existing) existing.remove();
+
+        const note = document.createElement('div');
+        note.className = `notification ${type}`;
+        note.textContent = message;
+        document.body.appendChild(note);
+
         setTimeout(() => {
-            notification.classList.add('show');
+            note.classList.add('show');
             setTimeout(() => {
-                notification.classList.remove('show');
-                setTimeout(() => notification.remove(), 300);
+                note.classList.remove('show');
+                setTimeout(() => note.remove(), 300);
             }, 3000);
         }, 10);
     }
-    
-    // Helper to generate random colors
+
+    // Generate random colors for avatars
     function getRandomColor() {
-        const colors = ['#9146FF', '#FF46B8', '#00C2FF', '#00FFA3', '#FFD166', '#EF476F'];
-        return colors[Math.floor(Math.random() * colors.length)];
+        const palette = ['#9146FF', '#FF46B8', '#00C2FF', '#00FFA3', '#FFD166', '#EF476F'];
+        return palette[Math.floor(Math.random() * palette.length)];
     }
-    
-    // Initial load
+
+    // Load on startup
     loadFriendAccounts();
     updateUI();
-    
-    // Add notification styles dynamically
+
+    // Dynamic notification styles
     const style = document.createElement('style');
     style.textContent = `
         .notification {
@@ -179,15 +191,12 @@ document.addEventListener('DOMContentLoaded', () => {
             z-index: 1000;
             transition: transform 0.3s ease-out;
         }
-        
         .notification.show {
             transform: translateX(-50%) translateY(0);
         }
-        
         .notification.success {
             border-left: 4px solid var(--success);
         }
-        
         .notification.error {
             border-left: 4px solid var(--danger);
         }
