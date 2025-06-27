@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { 
+      font-family: sans-serif; 
+      padding: 20px; 
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .step { margin-bottom: 30px; }
+    .step-number {
+      background: #1da1f2;
+      color: white;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+    }
+    img { max-width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>Welcome to X Feed Viewer!</h1>
+  
+  <div class="step">
+    <h2><span class="step-number">1</span> Export Your Friend's Token</h2>
+    <p>Have your friend install this extension and export their token:</p>
+    <img src="../assets/export-demo.png" alt="Export demo">
+  </div>
+  
+  <div class="step">
+    <h2><span class="step-number">2</span> Import the Token</h2>
+    <p>Paste the token into your extension and give it a name:</p>
+    <img src="../assets/import-demo.png" alt="Import demo">
+  </div>
+  
+  <div class="step">
+    <h2><span class="step-number">3</span> View Their Feed</h2>
+    <p>Select their account and click "View Feed" to see their timeline:</p>
+    <img src="../assets/feed-demo.png" alt="Feed demo">
+  </div>
+  
+  <button id="getStarted" style="padding: 15px 30px; font-size: 18px;">
+    Get Started
+  </button>
+  
+  <script>
+    document.getElementById('getStarted').addEventListener('click', () => {
+      window.close();
+    });
+  </script>
+</body>
+</html>

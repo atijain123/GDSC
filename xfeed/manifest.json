@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "X Feed Viewer",
+  "version": "1.0",
+  "description": "View others' X feeds with their permission",
+  "permissions": [
+    "storage",
+    "cookies",
+    "webRequest",
+    "scripting",
+    "activeTab",
+    "alarms"
+  ],
+  "host_permissions": [
+    "*://*.x.com/*",
+    "*://*.twitter.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.x.com/*", "*://*.twitter.com/*"],
+      "js": ["content-scripts/main.js",
+              "content-scripts/exporter.js",
+              "content-scripts/readonly.js"
+    ],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["public/onboarding.html"],
+      "matches": ["*://*.x.com/*", "*://*.twitter.com/*"]
+    }
+  ]
+}
