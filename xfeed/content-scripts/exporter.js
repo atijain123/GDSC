@@ -1,21 +1,29 @@
-function initExporter() {
-  function getCookie(name) {
-    const match = document.cookie.match(new RegExp(`${name}=([^;]+)`));
-    return match ? match[1] : null;
-  }
+// content-scripts/exporter.js
 
-  chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (request.type === "EXPORT_TOKEN") {
-      const tokenData = {
-        authToken: getCookie("auth_token"),
-        csrf: getCookie("ct0")
-      };
-      
-      if (tokenData.authToken && tokenData.csrf) {
-        sendResponse({ success: true, tokenData });
-      } else {
-        sendResponse({ success: false, error: "Tokens not found" });
-      }
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "EXPORT_TOKEN") {
+    const authToken = getCookie("auth_token");
+    const csrf = getCookie("ct0");
+
+    if (authToken && csrf) {
+      sendResponse({
+        success: true,
+        tokenData: {
+          authToken,
+          csrf
+        }
+      });
+    } else {
+      sendResponse({
+        success: false,
+        error: "Missing auth_token or ct0 cookie"
+      });
     }
-  });
+  }
+});
+
+// Helper to safely get a cookie by name
+function getCookie(name) {
+  const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
+  return match ? decodeURIComponent(match[2]) : null;
 }
