@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body {
+            width: 350px;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #fff;
+            margin: 0;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1d9bf0;
+            margin-bottom: 10px;
+        }
+        
+        .section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #16181c;
+            border-radius: 12px;
+            border: 1px solid #2f3336;
+        }
+        
+        .section h3 {
+            margin: 0 0 10px 0;
+            color: #1d9bf0;
+            font-size: 16px;
+        }
+        
+        .token-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #2f3336;
+            border-radius: 8px;
+            background: #000;
+            color: #fff;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        
+        .token-input:focus {
+            outline: none;
+            border-color: #1d9bf0;
+        }
+        
+        .button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.2s;
+        }
+        
+        .primary-btn {
+            background: #1d9bf0;
+            color: white;
+        }
+        
+        .primary-btn:hover {
+            background: #1a8cd8;
+        }
+        
+        .secondary-btn {
+            background: transparent;
+            color: #1d9bf0;
+            border: 1px solid #1d9bf0;
+        }
+        
+        .secondary-btn:hover {
+            background: #1d9bf0;
+            color: white;
+        }
+        
+        .danger-btn {
+            background: #f4212e;
+            color: white;
+        }
+        
+        .danger-btn:hover {
+            background: #dc1f2e;
+        }
+        
+        .success-btn {
+            background: #00ba7c;
+            color: white;
+        }
+        
+        .account-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .account-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid #2f3336;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #000;
+        }
+        
+        .account-info {
+            flex: 1;
+        }
+        
+        .account-name {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .account-handle {
+            color: #71767b;
+            font-size: 12px;
+        }
+        
+        .small-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            margin-left: 8px;
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .status.success {
+            background: rgba(0, 186, 124, 0.1);
+            color: #00ba7c;
+            border: 1px solid #00ba7c;
+        }
+        
+        .status.error {
+            background: rgba(244, 33, 46, 0.1);
+            color: #f4212e;
+            border: 1px solid #f4212e;
+        }
+        
+        .status.info {
+            background: rgba(29, 155, 240, 0.1);
+            color: #1d9bf0;
+            border: 1px solid #1d9bf0;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .current-account {
+            background: rgba(29, 155, 240, 0.1);
+            border-color: #1d9bf0;
+        }
+        
+        .instructions {
+            font-size: 12px;
+            color: #71767b;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+        
+        .warning {
+            background: rgba(255, 212, 0, 0.1);
+            color: #ffd400;
+            border: 1px solid #ffd400;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">𝕏 Feed Viewer</div>
+        <div style="font-size: 12px; color: #71767b;">View friends' feeds with permission</div>
+    </div>
+
+    <div id="status" class="hidden"></div>
+
+    <!-- Share Your Feed Section -->
+    <div class="section">
+        <h3>🔗 Share Your Feed</h3>
+        <div class="instructions">
+            Extract your auth token to let friends view your feed
+        </div>
+        <button id="extractToken" class="button primary-btn">Extract My Token</button>
+        <div id="extractedToken" class="hidden">
+            <textarea id="tokenDisplay" class="token-input" readonly rows="3" placeholder="Your token will appear here..."></textarea>
+            <button id="copyToken" class="button secondary-btn">Copy Token</button>
+        </div>
+    </div>
+
+    <!-- View Friend's Feed Section -->
+    <div class="section">
+        <h3>👀 View Friend's Feed</h3>
+        <div class="instructions">
+            Paste a friend's shared token to view their feed
+        </div>
+        <textarea id="friendToken" class="token-input" rows="3" placeholder="Paste friend's token here..."></textarea>
+        <input type="text" id="friendName" class="token-input" placeholder="Friend's name (optional)" style="margin-top: 8px;">
+        <button id="addFriend" class="button primary-btn">Add Friend</button>
+    </div>
+
+    <!-- Saved Accounts Section -->
+    <div class="section">
+        <h3>👥 Saved Accounts</h3>
+        <div id="accountList" class="account-list">
+            <div style="text-align: center; color: #71767b; font-size: 14px; padding: 20px;">
+                No saved accounts yet
+            </div>
+        </div>
+        <button id="refreshAccounts" class="button secondary-btn">Refresh List</button>
+    </div>
+
+    <!-- Current Session Info -->
+    <div class="section">
+        <h3>📱 Current Session</h3>
+        <div id="currentSession" style="font-size: 14px; color: #71767b;">
+            Using your own feed
+        </div>
+        <button id="switchToOwn" class="button danger-btn hidden">Switch to My Feed</button>
+    </div>
+
+    <div class="warning">
+        ⚠️ Only share tokens with trusted friends. Tokens provide read-only access to your feed.
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>
