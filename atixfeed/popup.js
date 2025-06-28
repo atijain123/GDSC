@@ -89,7 +89,7 @@ class XFeedViewerPopup {
                 target: { tabId: tab.id },
                 function: extractTokenFromPage
             });
-            console.log('Script result:', results);
+        
 
             if (results && results[0] && results[0].result) {
                 const tokenData = results[0].result;
@@ -328,7 +328,6 @@ class XFeedViewerPopup {
 }
    function  extractTokenFromPage() {
         try {
-            console.log("1");
             // Try to get auth token from cookies
             const cookies = document.cookie.split(';');
             let authToken = null;
@@ -342,7 +341,7 @@ class XFeedViewerPopup {
                     csrfToken = value;
                 }
             }
-             console.log("2");
+            
             // Try to get bearer token from localStorage or sessionStorage
             let bearerToken = null;
             try {
@@ -354,7 +353,7 @@ class XFeedViewerPopup {
             } catch (e) {
                 // Ignore localStorage errors
             }
-             console.log("3");
+             
             // Try to extract from network requests (this is more complex and may require different approach)
             const tokenData = {
                 authToken: authToken,
@@ -372,7 +371,7 @@ class XFeedViewerPopup {
                 }
             } catch (e) {
                 // Ignore user info extraction errors
-            } console.log("4");
+            } 
 
             return tokenData;
         } catch (error) {
