@@ -26,16 +26,22 @@
       "48": "assets/icon48.png"
     }
   },
-  "content_scripts": [
-    {
-      "matches": ["*://*.x.com/*", "*://*.twitter.com/*"],
-      "js": ["content-scripts/main.js",
-              "content-scripts/exporter.js",
-              "content-scripts/readonly.js"
+"content_scripts": [
+  {
+    "matches": [
+      "https://x.com/*",
+      "https://*.x.com/*",
+      "https://twitter.com/*",
+      "https://*.twitter.com/*"
     ],
-      "run_at": "document_start"
-    }
-  ],
+    "js": [
+      "content-scripts/main.js",
+      "content-scripts/exporter.js",
+      "content-scripts/readonly.js"
+    ],
+    "run_at": "document_start"
+  }
+],
   "icons": {
     "16": "assets/icon16.png",
     "48": "assets/icon48.png",
