@@ -41,7 +41,7 @@ class XFeedViewerPopup {
             this.extractToken();
         });
 
-    
+        // Copy token button
         document.getElementById('copyToken').addEventListener('click', () => {
             this.copyToken();
         });
@@ -369,7 +369,7 @@ class XFeedViewerPopup {
 }
 
 
-// Initialize popup
+// Initialise popup
 const popup = new XFeedViewerPopup();
 
 // Make popup globally accessible for inline event handlers
