@@ -245,7 +245,7 @@
         }
     }
     
-    // Expose functions to the global scope for debugging
+    // Expose functions to the global scope for debug
     window.xFeedViewerInjected = {
         setupNetworkInterception,
         disableNetworkInterception,
