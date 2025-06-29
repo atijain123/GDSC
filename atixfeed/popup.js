@@ -41,7 +41,7 @@ class XFeedViewerPopup {
             this.extractToken();
         });
 
-        // Copy token button
+    
         document.getElementById('copyToken').addEventListener('click', () => {
             this.copyToken();
         });
