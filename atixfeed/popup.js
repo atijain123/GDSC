@@ -252,20 +252,33 @@ class XFeedViewerPopup {
             return;
         }
 
-        accountList.innerHTML = this.savedAccounts.map(account => `
-            <div class="account-item ${this.currentAccount && this.currentAccount.id === account.id ? 'current-account' : ''}">
-                <div class="account-info">
-                    <div class="account-name">${this.escapeHtml(account.name)}</div>
-                    <div class="account-handle">${this.escapeHtml(account.handle)}</div>
-                </div>
-                <div>
-                    <button class="button small-btn primary-btn" onclick="popup.switchToAccount('${account.id}')">
-                        ${this.currentAccount && this.currentAccount.id === account.id ? 'Current' : 'Switch'}
-                    </button>
-                    <button class="button small-btn danger-btn" onclick="popup.removeAccount('${account.id}')">Remove</button>
-                </div>
-            </div>
-        `).join('');
+       accountList.innerHTML = this.savedAccounts.map(account => `
+  <div class="account-item ${this.currentAccount?.id === account.id ? 'current-account' : ''}">
+    <div class="account-info">
+      <div class="account-name">${this.escapeHtml(account.name)}</div>
+      <div class="account-handle">${this.escapeHtml(account.handle)}</div>
+    </div>
+    <div>
+      <button class="switch-btn small-btn">
+        ${this.currentAccount?.id === account.id ? 'Current' : 'Switch'}
+      </button>
+      <button class="remove-btn small-btn danger-btn">Remove</button>
+    </div>
+  </div>
+`).join('');
+  accountList.querySelectorAll('.switch-btn').forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      const accountId = this.savedAccounts[idx].id;
+      this.switchToAccount(accountId);
+    });
+  });
+
+  accountList.querySelectorAll('.remove-btn').forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      const accountId = this.savedAccounts[idx].id;
+      this.removeAccount(accountId);
+    });
+  });
     }
 
     async switchToAccount(accountId) {
