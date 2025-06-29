@@ -58,11 +58,12 @@ class XFeedViewerBackground {
                     sendResponse({ success: true, result });
                     break;
 
-                case 'extractTokens':
-                    // Help extract tokens from a tab
-                    const tokens = await this.extractTokensFromTab(sender.tab.id);
-                    sendResponse({ success: true, tokens });
-                    break;
+               case 'watchBearer': {
+                // Start listening for Bearer token
+                watchBearerToken(); // we define this below
+                sendResponse({ success: true, message: "Listening for Bearer token." });
+                break;
+            }
 
                 default:
                     sendResponse({ success: false, error: 'Unknown action' });
@@ -182,57 +183,57 @@ class XFeedViewerBackground {
         }
     }
 
-    async extractTokensFromTab(tabId) {
-        try {
-            const results = await chrome.scripting.executeScript({
-                target: { tabId: tabId },
-                function: () => {
-                    // This function runs in the page context
-                    try {
-                        const tokenData = {
-                            timestamp: Date.now(),
-                            userAgent: navigator.userAgent
-                        };
+    // async extractTokensFromTab(tabId) {
+    //     try {
+    //         const results = await chrome.scripting.executeScript({
+    //             target: { tabId: tabId },
+    //             function: () => {
+    //                 // This function runs in the page context
+    //                 try {
+    //                     const tokenData = {
+    //                         timestamp: Date.now(),
+    //                         userAgent: navigator.userAgent
+    //                     };
 
-                        // Extract cookies
-                        const cookies = document.cookie.split(';');
-                        for (let cookie of cookies) {
-                            const [name, value] = cookie.trim().split('=');
-                            if (name === 'auth_token') {
-                                tokenData.authToken = value;
-                            } else if (name === 'ct0') {
-                                tokenData.csrfToken = value;
-                            }
-                        }
+    //                     // Extract cookies
+    //                     const cookies = document.cookie.split(';');
+    //                     for (let cookie of cookies) {
+    //                         const [name, value] = cookie.trim().split('=');
+    //                         if (name === 'auth_token') {
+    //                             tokenData.authToken = value;
+    //                         } else if (name === 'ct0') {
+                                // tokenData.csrfToken = value;
+    //                         }
+    //                     }
 
-                        // Try to get user info
-                        const userButton = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
-                        if (userButton) {
-                            const nameElement = userButton.querySelector('[dir="ltr"]');
-                            const handleElement = userButton.querySelector('[dir="ltr"] + div');
+    //                     // Try to get user info
+    //                     const userButton = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+    //                     if (userButton) {
+    //                         const nameElement = userButton.querySelector('[dir="ltr"]');
+    //                         const handleElement = userButton.querySelector('[dir="ltr"] + div');
                             
-                            if (nameElement && handleElement) {
-                                tokenData.userInfo = {
-                                    name: nameElement.textContent.trim(),
-                                    handle: handleElement.textContent.trim()
-                                };
-                            }
-                        }
+    //                         if (nameElement && handleElement) {
+    //                             tokenData.userInfo = {
+    //                                 name: nameElement.textContent.trim(),
+    //                                 handle: handleElement.textContent.trim()
+    //                             };
+    //                         }
+    //                     }
 
-                        return tokenData;
-                    } catch (error) {
-                        console.error('Error extracting tokens:', error);
-                        return null;
-                    }
-                }
-            });
+    //                     return tokenData;
+    //                 } catch (error) {
+    //                     console.error('Error extracting tokens:', error);
+    //                     return null;
+    //                 }
+    //             }
+    //         });
 
-            return results && results[0] ? results[0].result : null;
-        } catch (error) {
-            console.error('Error extracting tokens from tab:', error);
-            return null;
-        }
-    }
+    //         return results && results[0] ? results[0].result : null;
+    //     } catch (error) {
+    //         console.error('Error extracting tokens from tab:', error);
+    //         return null;
+    //     }
+    // }
 
     showWelcomeNotification() {
         if (chrome.notifications) {
@@ -250,6 +251,33 @@ class XFeedViewerBackground {
         // Implementation depends on specific requirements
         return requestData;
     }
+}
+let isWatching = false;
+
+function watchBearerToken() {
+    if (isWatching) return;
+    isWatching = true;
+
+    console.log("📡 Started listening for Bearer token...");
+
+    chrome.webRequest.onBeforeSendHeaders.addListener(
+        function (details) {
+            const authHeader = details.requestHeaders.find(
+                h => h.name.toLowerCase() === "authorization" && h.value.startsWith("Bearer ")
+            );
+
+            if (authHeader) {
+                console.log("✅ Bearer token found:", authHeader.value);
+                chrome.storage.local.set({ bearerToken: authHeader.value });
+            }
+
+            return { requestHeaders: details.requestHeaders };
+        },
+        {
+            urls: ["*://*.x.com/*", "*://*.twitter.com/*", "*://api.twitter.com/*"]
+        },
+        ["requestHeaders", "extraHeaders"]
+    );
 }
 
 // Initialize background script
