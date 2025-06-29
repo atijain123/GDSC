@@ -15,30 +15,38 @@ class XFeedViewerContent {
 
     setupMessageListener() {
         chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-            console.log('Content script received message:', request);
+    console.log('Content script received message:', request);
+    
+    switch (request.action) {
+        case 'ping':
+            // confirm that the listener is active
+            sendResponse({ success: true });
+            break;
+
+        case 'switchAccount':
+            this.switchToAccount(request.accountData);
+            sendResponse({ success: true });
+            break;
+
+        case 'switchToOwn':
+            this.switchToOwnFeed();
+            sendResponse({ success: true });
+            break;
+
+        case 'getStatus':
+            sendResponse({ 
+                isActive: this.isActive, 
+                currentAccount: this.currentAccountData 
+            });
+            break;
             
-            switch (request.action) {
-                case 'switchAccount':
-                    this.switchToAccount(request.accountData);
-                    sendResponse({ success: true });
-                    break;
-                case 'switchToOwn':
-                    this.switchToOwnFeed();
-                    sendResponse({ success: true });
-                    break;
-                case 'getStatus':
-                    sendResponse({ 
-                        isActive: this.isActive, 
-                        currentAccount: this.currentAccountData 
-                    });
-                    break;
-                    
-                default:
-                    sendResponse({ success: false, error: 'Unknown action' });
-            }
-            
-            return true; // Keep message channel open for async response
-        });
+        default:
+            sendResponse({ success: false, error: 'Unknown action' });
+    }
+    
+    return true; // Keep message channel open for async response
+});
+
     }
 
     async checkStoredAccount() {
@@ -52,14 +60,21 @@ class XFeedViewerContent {
         }
     }
 
-    switchToAccount(accountData) {
-        console.log('Switching to account:', accountData);
-        this.currentAccountData = accountData;
-        this.isActive = true;
-        this.setupRequestInterception();
-        this.showNotification(`Now viewing ${accountData.name}'s feed`);
+switchToAccount(accountData) {
+    if (!accountData || !accountData.tokenData || !accountData.tokenData.bearerToken) {
+        console.warn('Invalid account data, skipping switch');
+        return;
     }
 
+    console.log('Switching to account:', accountData);
+    this.currentAccountData = accountData;
+    this.isActive = true;
+    this.setupRequestInterception();
+    this.showNotification(`Now viewing ${accountData.name}'s feed`);
+
+    // ✅ Force page reload so Twitter/X fetches the new feed with switched account tokens
+    
+}
     switchToOwnFeed() {
         console.log('Switching back to own feed');
         this.currentAccountData = null;
@@ -136,10 +151,10 @@ class XFeedViewerContent {
                 }
                 
                 // Add auth token as cookie if available
-                if (tokenData.authToken) {
-                    const existingCookie = modifiedOptions.headers['Cookie'] || '';
-                    modifiedOptions.headers['Cookie'] = `${existingCookie}; auth_token=${tokenData.authToken}`;
-                }
+               if (tokenData.authToken) {
+    const ct0 = tokenData.csrfToken || '';
+    modifiedOptions.headers['Cookie'] = `auth_token=${tokenData.authToken}; ct0=${ct0};`;
+}
 
                 // Add user agent
                 if (tokenData.userAgent) {
