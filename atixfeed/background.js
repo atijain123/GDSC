@@ -47,6 +47,7 @@ class XFeedViewerBackground {
     async handleMessage(request, sender, sendResponse) {
         try {
             switch (request.action) {
+                
                 case 'getActiveAccount':
                     const data = await chrome.storage.local.get(['currentAccount']);
                     sendResponse({ success: true, account: data.currentAccount || null });
