@@ -8,7 +8,10 @@
     "storage",
     "declarativeNetRequest",
     "tabs",
-    "scripting"
+    "scripting",
+    "cookies",
+     "webRequest",
+    "webRequestBlocking"
   ],
   "host_permissions": [
     "https://x.com/*",
