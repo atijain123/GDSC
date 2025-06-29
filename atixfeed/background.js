@@ -248,7 +248,7 @@ class XFeedViewerBackground {
 
     async modifyNetworkRequest(requestData) {
         // This method can be used to modify network requests
-        // Implementation depends on specific requirements
+        // Implementation depends on specific requirement
         return requestData;
     }
 }
