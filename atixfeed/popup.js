@@ -1,3 +1,4 @@
+
 class XFeedViewerPopup {
     constructor() {
         this.currentToken = null;
@@ -74,35 +75,75 @@ class XFeedViewerPopup {
         }
     }
 
-    async extractToken() {
-        try {
-            this.showStatus('Extracting token...', 'info');
-            
-            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-            if (!tab || (!tab.url.includes('x.com') && !tab.url.includes('twitter.com'))) {
-                this.showStatus('Please navigate to X.com first', 'error');
-                return;
-            }
-            
-            // Execute content script to extract token
-            const results = await chrome.scripting.executeScript({
-                target: { tabId: tab.id },
-                function: extractTokenFromPage
-            });
-        
+   async extractToken() {
+    try {
+        this.showStatus('🔄 Extracting tokens...', 'info');
 
-            if (results && results[0] && results[0].result) {
-                const tokenData = results[0].result;
-                this.displayExtractedToken(tokenData);
-                this.showStatus('Token extracted successfully!', 'success');
-            } else {
-                this.showStatus('Could not extract token. Make sure you are logged in to X.com', 'error');
-            }
-        } catch (error) {
-            console.error('Error extracting token:', error);
-            this.showStatus('Error extracting token. Make sure you are logged in.', 'error');
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (!tab || !tab.url.match(/(x|twitter)\.com/)) {
+            this.showStatus('❌ Please open X.com in the current tab.', 'error');
+            return;
         }
+
+        // Inject script to get csrfToken
+        const [injectedResult] = await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            function: function () {
+                const result = {
+                    csrfToken: null,
+                    userAgent: navigator.userAgent,
+                    timestamp: Date.now()
+                };
+                const match = document.cookie.match(/ct0=([^;]+)/);
+                if (match) result.csrfToken = match[1];
+                return result;
+            }
+        });
+
+        const {
+            csrfToken = null,
+            userAgent = navigator.userAgent,
+            timestamp = Date.now()
+        } = injectedResult?.result || {};
+
+        // Get auth_token via cookies
+        chrome.cookies.get({ url: "https://x.com", name: "auth_token" }, (cookie) => {
+            const authToken = cookie ? cookie.value : null;
+
+            // Ask background to watch for bearer token
+            chrome.runtime.sendMessage({ action: "watchBearer" });
+
+            // Give it a tiny delay (optional) to allow background to capture
+            setTimeout(() => {
+                chrome.storage.local.get("bearerToken", (data) => {
+                    const bearerToken = data.bearerToken || null;
+
+                    const tokens = {
+                        authToken,
+                        csrfToken,
+                        bearerToken,
+                        userAgent,
+                        timestamp
+                    };
+
+                    this.displayExtractedToken(tokens);
+
+                    if (authToken && csrfToken && bearerToken) {
+                        this.showStatus("✅ All tokens extracted successfully!", "success");
+                    } else {
+                        this.showStatus("⚠️ Some tokens missing. Check X.com login status.", "warning");
+                    }
+                });
+            }, 300); // give time for background to capture bearer
+        });
+
+    } catch (err) {
+        console.error("❌ Token extraction failed:", err);
+        this.showStatus("❌ Token extraction failed", "error");
     }
+}
+
+
 
     
 
@@ -326,59 +367,7 @@ class XFeedViewerPopup {
         return div.innerHTML;
     }
 }
-   function  extractTokenFromPage() {
-        try {
-            // Try to get auth token from cookies
-            const cookies = document.cookie.split(';');
-            let authToken = null;
-            let csrfToken = null;
 
-            for (let cookie of cookies) {
-                const [name, value] = cookie.trim().split('=');
-                if (name === 'auth_token') {
-                    authToken = value;
-                } else if (name === 'ct0') {
-                    csrfToken = value;
-                }
-            }
-            
-            // Try to get bearer token from localStorage or sessionStorage
-            let bearerToken = null;
-            try {
-                const localData = localStorage.getItem('TWITTER_BEARER_TOKEN') || 
-                                sessionStorage.getItem('TWITTER_BEARER_TOKEN');
-                if (localData) {
-                    bearerToken = localData;
-                }
-            } catch (e) {
-                // Ignore localStorage errors
-            }
-             
-            // Try to extract from network requests (this is more complex and may require different approach)
-            const tokenData = {
-                authToken: authToken,
-                csrfToken: csrfToken,
-                bearerToken: bearerToken,
-                userAgent: navigator.userAgent,
-                timestamp: Date.now()
-            };
-
-            // Get user info if available
-            try {
-                const userInfo = this.getCurrentUserInfo();
-                if (userInfo) {
-                    tokenData.userInfo = userInfo;
-                }
-            } catch (e) {
-                // Ignore user info extraction errors
-            } 
-
-            return tokenData;
-        } catch (error) {
-            console.error('Error in extractTokenFromPage:', error);
-            return null;
-        }
-    }
 
 // Initialize popup
 const popup = new XFeedViewerPopup();
