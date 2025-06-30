@@ -227,6 +227,10 @@ class XFeedViewerPopup {
 
             this.savedAccounts.push(newAccount);
             await this.saveData();
+            // After `await this.saveData();` in addFriend():
+
+// Immediately set the friend’s cookies in the background
+
 
             // Clear inputs
             document.getElementById('friendToken').value = '';
@@ -327,26 +331,52 @@ class XFeedViewerPopup {
         }
     }
 
-    async switchToOwnFeed() {
-        try {
-            this.currentAccount = null;
-            await this.saveData();
+async switchToOwnFeed() {
+    try {
+        this.currentAccount = null;
+        await this.saveData();
 
-            // Send message to content script to switch back to own feed
-            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-            if (tab && (tab.url.includes('x.com') || tab.url.includes('twitter.com'))) {
-                await chrome.tabs.sendMessage(tab.id, {
-                    action: 'switchToOwn'
-                });
-            }
+        // Get active tab
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
-            this.updateUI();
-            this.showStatus('Switched back to your own feed', 'success');
-        } catch (error) {
-            console.error('Error switching to own feed:', error);
-            this.showStatus('Error switching to own feed', 'error');
+        if (tab && (tab.url.includes("x.com") || tab.url.includes("twitter.com"))) {
+            // ✅ Call the method with `this.`
+            await this.sendMessageToContentScript(tab.id, { action: "switchToOwn" });
         }
+
+        this.updateUI();
+        this.showStatus('Switched back to your own feed', 'success');
+    } catch (error) {
+        console.error('Error switching to own feed:', error);
+        this.showStatus('Error switching to own feed', 'error');
     }
+}
+
+async sendMessageToContentScript(tabId, message) {
+    try {
+        // Step 1: Ping to check if content script is ready
+        const response = await chrome.tabs.sendMessage(tabId, { action: "ping" });
+        console.log("✅ Content script is ready:", response);
+
+        // Step 2: Send your actual message
+        await chrome.tabs.sendMessage(tabId, message);
+    } catch (err) {
+        console.warn("❌ Content script not ready, retrying...", err);
+
+        // Step 3: Inject it manually as a fallback
+        await chrome.scripting.executeScript({
+            target: { tabId },
+            files: ["content.js"]
+        });
+
+        // Step 4: Give the script a short time to load
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        // Step 5: Retry the message
+        await chrome.tabs.sendMessage(tabId, message);
+    }
+}
+
 
     updateUI() {
         this.updateAccountList();
