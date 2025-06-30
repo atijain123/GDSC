@@ -81,15 +81,11 @@ The extension works by:
 - [ ] Feed customization options
 - [ ] Group feed viewing
 
-## 📜 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
 ## 👥 Contributors
 
-[Your Name]  
-[Your Email]  
-[Your GitHub Profile]  
+[Aditya Yadav, Atishay Jain, Prabhat]  
+[, atishay_j1@cs.iitr.ac.in, ]  
+[, atijain123, ]  
 
 ---
 
