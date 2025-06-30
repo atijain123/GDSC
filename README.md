@@ -1,7 +1,5 @@
 # 𝕏 Feed Viewer - Chrome Extension
 
-![Extension Logo](icon128.png)
-
 A Chrome extension that allows you to view someone else's X (formerly Twitter) home feed with their permission by securely sharing authentication tokens.
 
 ## ✨ Features
