@@ -82,8 +82,8 @@ The extension works by:
 ## 👥 Contributors
 
 [Aditya Yadav, Atishay Jain, Prabhat Chandra Tiwari]  
-[, atishay_j1@cs.iitr.ac.in, prabhat_ct@cs.iitr.ac.in]  
-[, atijain123, ]  
+[aditya_y@cs.iitr.ac.in, atishay_j1@cs.iitr.ac.in, prabhat_ct@cs.iitr.ac.in]  
+[adigr8tya, atijain123, soms7n]  
 
 ---
 
